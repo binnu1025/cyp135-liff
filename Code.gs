@@ -1,7 +1,7 @@
 // ==========================================
 // 1. 核心設定區
 // ==========================================
-const APP_VERSION = '2.04';
+const APP_VERSION = '2.05';
 const CHANNEL_ACCESS_TOKEN = 'J0kKhBXygzwYubPguLX7yObD2nX2/V5CgTCmsHYlr9fLWhHouO4PAJHUTRoMgR40w9qPcAdWvnt3l4vo5cWd9n22uj48ZX9lFWeNCNw/bSqkx3ruVqOdDo6xTCH0Ivxmd68tyGo1ReJhz8RLwbo5CQdB04t89/1O/w1cDnyilFU=';
 const SPREADSHEET_ID = '1U7F0L6WvZuF-71UfWQltoCrKXfgAtyocZmOOWCe68jc';
 const DRIVE_FOLDER_ID = '1zNJvKi7uknsSG1eW2NYu8XX9R-0DZHBh';
@@ -22,6 +22,7 @@ function doGet(e) {
     if (action === 'checkRegisterId')    return responseJson(apiCheckRegisterId(e.parameter.amId));
     if (action === 'getGroupList')        return responseJson({ success: true, data: apiGetGroupList() });
     if (action === 'checkMyRegistration') return responseJson(apiCheckMyRegistration(uid));
+    if (action === 'previewLinkIdentity') return responseJson(apiPreviewLinkIdentity(uid, e.parameter.amId));
     return responseJson({ success: false, message: "未知的 GET 請求" });
   } catch (err) {
     return responseJson({ success: false, message: "後端錯誤：" + err.toString() });
@@ -41,7 +42,8 @@ function doPost(e) {
     else if (action === 'approve')           result = apiProcessReview(payload, "通過");
     else if (action === 'reject')            result = apiProcessReview(payload, "退回");
     else if (action === 'linkIdentity')      result = apiLinkIdentity(payload);
-    else if (action === 'registerUser')      result = apiRegisterUser(payload);
+    else if (action === 'previewLinkIdentity') result = apiPreviewLinkIdentity(payload && payload.uid, payload && payload.amId);
+    else if (action === 'registerUser')      result = apiSubmitRegister(payload);
     else if (action === 'assignGift')        result = apiAssignGift(payload);
     else if (action === 'confirmGift')       result = apiConfirmGift(payload);
     else if (action === 'addGift')           result = apiAddGift(payload);
@@ -150,10 +152,12 @@ function apiGetInitData(uid) {
 
   let authorizedGroups = [];
   let isPresident = false;
+  let inPermTable = false;
   let myClassroom = "";
 
   for (let i = 1; i < permData.length; i++) {
     if (String(permData[i][0]).trim() === uidStr) {
+      inPermTable = true;
       const groupStr = String(permData[i][2] || "").replace(/，/g, ',').trim();
       if (groupStr) authorizedGroups = groupStr.split(',').map(g => g.trim()).filter(g => g !== "");
       if (String(permData[i][3]).trim() === "會長") isPresident = true;
@@ -165,6 +169,8 @@ function apiGetInitData(uid) {
   const maps = getMapsFromData(rosterData);
   const myAmId = maps.uidToAmId[uidStr];
   const myGroup = myAmId ? maps.amIdToGroup[myAmId] : "";
+  const myRegStatus = myAmId ? (maps.amIdToStatus[myAmId] || "") : (inPermTable ? "是" : "");
+  const canSubmit = inPermTable || (Boolean(myAmId) && myRegStatus === "是");
 
   let groupList = [];
   const groupToClassroom = {};
@@ -275,7 +281,15 @@ function apiGetInitData(uid) {
   const contestStatus = { status: settings.status, label: settings.label };
 
   return {
-    myProfile: { id: myAmId || "", group: myGroup || "", name: displayProfileName, classroom: myClassroom },
+    myProfile: {
+      id: myAmId || "",
+      group: myGroup || "",
+      defaultGroup: myGroup || (authorizedGroups.length === 1 ? authorizedGroups[0] : ""),
+      name: displayProfileName,
+      classroom: myClassroom,
+      regStatus: myRegStatus,
+      canSubmit: canSubmit
+    },
     participants, newbies: newbiesForCons, groupPerf, groupMembers, isPresident, groupList,
     contestStatus, version: APP_VERSION, effectiveAmount: effAmt
   };
@@ -285,23 +299,95 @@ function apiGetInitData(uid) {
 // 5. 輔助 API
 // ==========================================
 
+function apiPreviewLinkIdentity(uid, amId) {
+  try {
+    const uidStr = String(uid || "").trim();
+    const amIdStr = String(amId || "").trim();
+    if (!amIdStr) return { success: false, message: "請輸入安麗編號。" };
+
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName('雁群總名冊');
+    const data = readSheet(sheet, 5);
+
+    if (uidStr && data.slice(1).some(r => String(r[0]).trim() === uidStr)) {
+      return { success: false, alreadyBound: true, message: "此 LINE 帳號已完成綁定，請重新整理頁面。" };
+    }
+
+    // 若同編號曾有退回紀錄又重新報名，優先找非「退回」列
+    let matchedRow = null;
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][1]).trim() === amIdStr) {
+        matchedRow = data[i];
+        if (String(data[i][4] || "").trim() !== "退回") break;
+      }
+    }
+
+    if (!matchedRow) {
+      return { success: false, notFound: true, message: "找不到此編號的報名紀錄。若您尚未報名，請點選下方「前往競賽報名」！" };
+    }
+
+    const existingUid = String(matchedRow[0] || "").trim();
+    if (existingUid !== "") {
+      if (uidStr && existingUid === uidStr) {
+        return { success: false, alreadyBound: true, message: "您已綁定此編號，請重新整理頁面。" };
+      }
+      return { success: false, message: "此編號已被其他 LINE 帳號認領，如有疑問請聯絡組長或管理員。" };
+    }
+
+    return {
+      success: true,
+      amId: amIdStr,
+      name: String(matchedRow[2] || "").trim(),
+      group: String(matchedRow[3] || "").trim(),
+      status: String(matchedRow[4] || "").trim() || "待確認"
+    };
+  } catch(e) {
+    return { success: false, message: "查詢失敗：" + e.toString() };
+  }
+}
+
 function apiLinkIdentity(p) {
+  const uidStr = String((p && p.uid) || "").trim();
+  const amIdStr = String((p && p.amId) || "").trim();
+  if (!uidStr) return { success: false, message: "無法取得 LINE 身分，請透過 LINE 重新開啟。" };
+  if (!amIdStr) return { success: false, message: "請輸入安麗編號。" };
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch(e) {
+    return { success: false, message: "系統忙碌中，請稍後再試。" };
+  }
+
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName('雁群總名冊');
-    const data = sheet.getDataRange().getValues();
-    const alreadyBound = data.slice(1).some(r => String(r[0]).trim() === String(p.uid).trim());
+    const data = readSheet(sheet, 5);
+    const alreadyBound = data.slice(1).some(r => String(r[0]).trim() === uidStr);
     if (alreadyBound) return { success: false, message: "此 LINE 帳號已綁定其他編號。" };
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][1]).trim() === String(p.amId).trim()) {
-        const existingUid = String(data[i][0]).trim();
-        if (existingUid && existingUid !== "") return { success: false, message: "此編號已被綁定，請聯絡管理員。" };
-        sheet.getRange(i + 1, 1).setValue(p.uid);
-        return { success: true, message: "身分認領成功！" };
+
+    let targetIndex = -1;
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][1]).trim() === amIdStr) {
+        targetIndex = i;
+        if (String(data[i][4] || "").trim() !== "退回") break;
       }
     }
-    return { success: false, message: "找不到編號，請確認是否已報名。" };
-  } catch(e) { return { success: false, message: "錯誤：" + e.toString() }; }
+
+    if (targetIndex > 0) {
+      const existingUid = String(data[targetIndex][0] || "").trim();
+      if (existingUid !== "") return { success: false, message: "此編號已被綁定，請聯絡管理員。" };
+      const groupName = String(data[targetIndex][3] || "").trim();
+      sheet.getRange(targetIndex + 1, 1).setValue(uidStr);
+      SpreadsheetApp.flush();
+      return { success: true, message: `✨ 身分認領成功！歡迎加入「${groupName || '雁群'}」！` };
+    }
+    return { success: false, message: "找不到此編號，若尚未報名請先填寫報名表。" };
+  } catch(e) {
+    return { success: false, message: "錯誤：" + e.toString() };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiSubmitReferral(p) {
@@ -309,9 +395,10 @@ function apiSubmitReferral(p) {
     // 整支只開一次試算表（原本身分檢查、競賽狀態、寫入各開一次）
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
 
-    // 身分把關：未完成認領者一律不得提交
-    if (!isRegisteredUid(p && p.uid, ss))
-      return { success: false, message: "請先完成身分認領後再提交。" };
+    // 身分與報名狀態把關：未認領或報名尚未獲會長確認者不得提交
+    const submitAuth = checkSubmitPermission(p && p.uid, ss);
+    if (!submitAuth.allowed)
+      return { success: false, message: submitAuth.message };
 
     // 檢查競賽狀態
     const contestStatus = apiGetContestStatus(ss);
@@ -390,8 +477,8 @@ function apiCheckRegisterId(amId) {
     const rosterSheet = ss.getSheetByName('雁群總名冊');
     const rosterLast = rosterSheet ? rosterSheet.getLastRow() : 0;
     if (rosterLast > 1) {
-      const roster = rosterSheet.getRange(2, 2, rosterLast - 1, 1).getValues();
-      if (roster.some(r => String(r[0]).trim() === amIdStr))
+      const roster = rosterSheet.getRange(2, 2, rosterLast - 1, 4).getValues();
+      if (roster.some(r => String(r[0]).trim() === amIdStr && String(r[3] || "").trim() !== "退回"))
         return { exists: true, message: '⚠️ 此編號已在名冊中，請確認是否重複報名。' };
     }
     return { exists: false };
@@ -404,9 +491,14 @@ function apiCheckMyRegistration(uid) {
     const uidStr = String(uid || "").trim();
     if (!uidStr) return { found: false };
     const rosterSheet = ss.getSheetByName('雁群總名冊');
-    if (!rosterSheet || rosterSheet.getLastRow() < 2) return { found: false };
-    const roster = rosterSheet.getDataRange().getValues().slice(1);
-    const row = roster.find(r => String(r[0]).trim() === uidStr);
+    const roster = readSheet(rosterSheet, 5, true);
+    let row = null;
+    for (let i = roster.length - 1; i >= 0; i--) {
+      if (String(roster[i][0]).trim() === uidStr) {
+        row = roster[i];
+        if (String(roster[i][4] || "").trim() !== "退回") break;
+      }
+    }
     if (!row) return { found: false };
     const status = String(row[4] || '').trim();
     return {
@@ -928,16 +1020,34 @@ function apiConfirmGift(p) {
 // ==========================================
 
 function apiSubmitRegister(p) {
+  const amIdStr = String((p && p.amId) || "").trim();
+  const nameStr = String((p && p.name) || "").trim();
+  const groupStr = String((p && p.group) || "").trim();
+  const uidStr = String((p && p.uid) || "").trim();
+  if (!amIdStr || !nameStr || !groupStr) return { success: false, message: "請填寫完整報名資料。" };
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch(e) {
+    return { success: false, message: "系統忙碌中，請稍後再試。" };
+  }
+
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName('雁群總名冊');
-    const rosterData = sheet.getDataRange().getValues();
-    if (isAmIdRegistered(p.amId, rosterData)) return { success: false, message: "此安麗編號已存在名冊中。" };
+    const rosterData = readSheet(sheet, 5);
+    if (isAmIdRegistered(amIdStr, rosterData)) return { success: false, message: "此安麗編號已存在名冊中。" };
+    if (uidStr && isUserRegistered(uidStr, rosterData)) return { success: false, message: "此 LINE 帳號已完成報名，請勿重複送出。" };
     // 代報名：uid 為空；自己報名：uid 為自己的 LINE UID
-    const uid = p.uid || "";
-    sheet.appendRow([uid, p.amId, p.name, p.group, "待確認"]);
+    sheet.appendRow([uidStr, amIdStr, nameStr, groupStr, "待確認"]);
+    SpreadsheetApp.flush();
     return { success: true, message: "✅ 報名申請已送出，等待會長確認。" };
-  } catch(e) { return { success: false, message: "寫入失敗：" + e.toString() }; }
+  } catch(e) {
+    return { success: false, message: "寫入失敗：" + e.toString() };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiApproveRegister(p) {
@@ -946,12 +1056,17 @@ function apiApproveRegister(p) {
     if (!getPresidentInfo(p && p.uid, ss).isPresident)
       return { success: false, message: "❌ 您沒有審核報名的權限。" };
     const sheet = ss.getSheetByName('雁群總名冊');
-    const data = sheet.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) {
+    const data = readSheet(sheet, 5);
+    let targetIndex = -1;
+    for (let i = data.length - 1; i >= 1; i--) {
       if (String(data[i][1]).trim() === String(p.amId).trim()) {
-        sheet.getRange(i + 1, 5).setValue("是");
-        return { success: true, message: `✅ 已確認「${p.name}」的報名。` };
+        targetIndex = i;
+        if (String(data[i][4] || "").trim() !== "退回") break;
       }
+    }
+    if (targetIndex > 0) {
+      sheet.getRange(targetIndex + 1, 5).setValue("是");
+      return { success: true, message: `✅ 已確認「${p.name}」的報名。` };
     }
     return { success: false, message: "找不到此報名資料。" };
   } catch(e) { return { success: false, message: "操作失敗：" + e.toString() }; }
@@ -963,12 +1078,17 @@ function apiRejectRegister(p) {
     if (!getPresidentInfo(p && p.uid, ss).isPresident)
       return { success: false, message: "❌ 您沒有審核報名的權限。" };
     const sheet = ss.getSheetByName('雁群總名冊');
-    const data = sheet.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) {
+    const data = readSheet(sheet, 5);
+    let targetIndex = -1;
+    for (let i = data.length - 1; i >= 1; i--) {
       if (String(data[i][1]).trim() === String(p.amId).trim()) {
-        sheet.getRange(i + 1, 5).setValue("退回");
-        return { success: true, message: `已退回「${p.name}」的報名。` };
+        targetIndex = i;
+        if (String(data[i][4] || "").trim() !== "退回") break;
       }
+    }
+    if (targetIndex > 0) {
+      sheet.getRange(targetIndex + 1, 5).setValue("退回");
+      return { success: true, message: `已退回「${p.name}」的報名。` };
     }
     return { success: false, message: "找不到此報名資料。" };
   } catch(e) { return { success: false, message: "操作失敗：" + e.toString() }; }
@@ -1008,8 +1128,37 @@ function getEffectiveAmount(ss) {
   return getSettings(ss).effectiveAmount;
 }
 
+// 檢查此 LINE UID 是否具備提交推薦/消費紀錄的資格（已認領且狀態為「是」，或列在權限表中）
+function checkSubmitPermission(uid, ss) {
+  const uidStr = String(uid || "").trim();
+  if (!uidStr) return { allowed: false, message: "請先完成身分認領後再提交。" };
+  try {
+    const book = ss || SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (getPresidentInfo(uidStr, book).found) return { allowed: true };
+
+    const rosterSheet = book.getSheetByName('雁群總名冊');
+    const rows = readSheet(rosterSheet, 5, true);
+    let matchedRow = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i][0]).trim() === uidStr) {
+        matchedRow = rows[i];
+        if (String(rows[i][4] || "").trim() !== "退回") break;
+      }
+    }
+    if (matchedRow) {
+      const status = String(matchedRow[4] || "").trim();
+      if (status === "是") return { allowed: true };
+      if (status === "待確認") return { allowed: false, message: "⏳ 您的報名正在等待會長確認中，確認通過後即可開始登記推薦喔！" };
+      if (status === "退回") return { allowed: false, message: "⚠️ 您的報名申請未通過，請聯絡雁群組長或會長確認。" };
+      return { allowed: false, message: "您的參賽資格尚未開通，請聯絡管理員。" };
+    }
+    return { allowed: false, message: "請先完成身分認領後再提交。" };
+  } catch(e) {
+    return { allowed: false, message: "權限驗證異常，請稍後再試。" };
+  }
+}
+
 // 這個 LINE UID 是否已完成身分認領（綁定名冊），或列在權限表中。
-// 未通過的人不得提交任何資料 —— 前端關卡是體驗，這裡才是真正的門。
 function isRegisteredUid(uid, ss) {
   const uidStr = String(uid || "").trim();
   if (!uidStr) return false;
@@ -1050,21 +1199,28 @@ function sortByTime(rows, col) {
 }
 
 function getMapsFromData(rosterData) {
-  const uidToAmId = {}, amIdToGroup = {}, amIdToName = {};
+  const uidToAmId = {}, amIdToGroup = {}, amIdToName = {}, amIdToStatus = {};
   rosterData.slice(1).forEach(r => {
-    const uid = String(r[0]).trim(), amId = String(r[1]).trim();
-    if (uid) uidToAmId[uid] = amId;
-    if (amId) { amIdToGroup[amId] = String(r[3]).trim(); amIdToName[amId] = String(r[2]).trim(); }
+    const uid = String(r[0]).trim(), amId = String(r[1]).trim(), status = String(r[4] || "").trim();
+    if (uid && (!uidToAmId[uid] || status !== "退回")) uidToAmId[uid] = amId;
+    if (amId && (!amIdToStatus[amId] || status !== "退回")) {
+      amIdToGroup[amId] = String(r[3]).trim();
+      amIdToName[amId] = String(r[2]).trim();
+      amIdToStatus[amId] = status;
+    }
   });
-  return { uidToAmId, amIdToGroup, amIdToName };
+  return { uidToAmId, amIdToGroup, amIdToName, amIdToStatus };
 }
 
 function isAmIdRegistered(amId, rosterData) {
-  return rosterData.some(r => String(r[1]).trim() === String(amId).trim());
+  const target = String(amId).trim();
+  return rosterData.slice(1).some(r => String(r[1]).trim() === target && String(r[4] || "").trim() !== "退回");
 }
 
 function isUserRegistered(uid, rosterData) {
-  return rosterData.some(r => String(r[0]).trim() === String(uid).trim());
+  const target = String(uid).trim();
+  if (!target) return false;
+  return rosterData.slice(1).some(r => String(r[0]).trim() === target && String(r[4] || "").trim() !== "退回");
 }
 
 function responseJson(obj) {
