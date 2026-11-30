@@ -84,6 +84,11 @@
         .dialog-icon{width:52px;height:52px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--green-bg);color:var(--green-text);}
         .dialog-icon.danger{background:var(--red-bg);color:var(--red-text);}
         .dialog-title{font-size:17px;font-weight:800;color:var(--main-dark);margin:0 0 8px;}
+        .dialog-meta-box{display:none;background:var(--input-bg);border:1px solid var(--border);border-radius:14px;padding:11px 14px;margin:10px 0 14px;text-align:left;font-size:13px;line-height:1.75;}
+        .dialog-meta-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--border);padding:3px 0;}
+        .dialog-meta-row:last-child{border-bottom:none;}
+        .dialog-meta-key{color:var(--sub-gray);flex-shrink:0;}
+        .dialog-meta-val{font-weight:700;color:var(--main-dark);text-align:right;word-break:break-word;}
         .dialog-desc{font-size:14px;color:var(--sub-gray);margin:0 0 20px;line-height:1.6;}
         .dialog-actions{display:flex;gap:10px;}
         .dialog-btn{flex:1;border:none;padding:12px 14px;border-radius:13px;font-size:14px;font-weight:700;cursor:pointer;transition:opacity 0.2s,transform 0.1s;}
@@ -202,6 +207,7 @@
     <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
         <div id="dialog-icon" class="dialog-icon">🌿</div>
         <div id="dialog-title" class="dialog-title">確認操作</div>
+        <div id="dialog-meta" class="dialog-meta-box"></div>
         <p id="dialog-desc" class="dialog-desc"></p>
         <div class="dialog-actions">
             <button type="button" id="dialog-cancel-btn" class="dialog-btn dialog-btn-cancel" onclick="resolveConfirmDialog(false)">取消</button>
@@ -457,7 +463,7 @@
 </div>
 
 <script>
-const APP_VERSION = '2.08';
+const APP_VERSION = '2.09';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyxa8Zbw9EkZRfp-XWcdWRp_xMoBUeSVSIvHBKdW6WMSjd2C40faKjv_iiB58OBumtB/exec';
 // registered：是否已完成身分認領。false 時一律只能停在認領頁
 let state = {
@@ -552,6 +558,7 @@ function showConfirmDialog(opts) {
     const modal = document.getElementById('custom-dialog');
     const iconEl = document.getElementById('dialog-icon');
     const titleEl = document.getElementById('dialog-title');
+    const metaEl = document.getElementById('dialog-meta');
     const descEl = document.getElementById('dialog-desc');
     const okBtn = document.getElementById('dialog-ok-btn');
     const cancelBtn = document.getElementById('dialog-cancel-btn');
@@ -561,6 +568,30 @@ function showConfirmDialog(opts) {
     iconEl.innerText = options.icon || (isDanger ? '🍂' : '🌿');
     titleEl.innerText = options.title || '確認操作';
     descEl.innerText = options.desc || '確定要執行這項操作嗎？';
+
+    if (metaEl) {
+        if (Array.isArray(options.details) && options.details.length > 0) {
+            metaEl.innerHTML = '';
+            options.details.forEach(function(item) {
+                const row = document.createElement('div');
+                row.className = 'dialog-meta-row';
+                const k = document.createElement('span');
+                k.className = 'dialog-meta-key';
+                k.innerText = item.label;
+                const v = document.createElement('span');
+                v.className = 'dialog-meta-val';
+                v.innerText = item.value;
+                row.appendChild(k);
+                row.appendChild(v);
+                metaEl.appendChild(row);
+            });
+            metaEl.style.display = 'block';
+        } else {
+            metaEl.innerHTML = '';
+            metaEl.style.display = 'none';
+        }
+    }
+
     okBtn.className = 'dialog-btn ' + (isDanger ? 'dialog-btn-danger' : 'dialog-btn-approve');
     okBtn.innerText = options.confirmText || '確認';
     cancelBtn.innerText = options.cancelText || '取消';
@@ -1056,7 +1087,7 @@ function renderAdminTab(tabName) {
             Object.keys(regByGroup).forEach(function(gName) {
                 html += '<div class="group-frame"><div class="group-header">' + gName + ' 雁群（' + regByGroup[gName].length + ' 人待確認）</div>';
                 regByGroup[gName].forEach(function(r) {
-                    html += '<div class="reg-pending-item"><div class="reg-pending-name">' + r.name + '</div><div class="reg-pending-meta">安麗編號：' + r.amId + '　｜　' + (r.lineId ? '已綁定 LINE' : '未綁定（代報名）') + '</div><div class="reg-action-row"><button class="btn" style="flex:1;margin:0;background:var(--primary);padding:10px;" onclick="approveRegister(\'' + escJsStr(r.amId) + '\',\'' + escJsStr(r.name) + '\',this)">✅ 確認報名</button><button class="btn" style="flex:1;margin:0;background:var(--red-bg);color:var(--red-text);box-shadow:none;padding:10px;" onclick="rejectRegister(\'' + escJsStr(r.amId) + '\',\'' + escJsStr(r.name) + '\',this)">❌ 退回</button></div></div>';
+                    html += '<div class="reg-pending-item"><div class="reg-pending-name">' + r.name + '</div><div class="reg-pending-meta">安麗編號：' + r.amId + '　｜　所屬：' + gName + ' 小組　｜　' + (r.lineId ? '已綁定 LINE' : '未綁定（代報名）') + '</div><div class="reg-action-row"><button class="btn" style="flex:1;margin:0;background:var(--primary);padding:10px;" onclick="approveRegister(\'' + escJsStr(r.amId) + '\',\'' + escJsStr(r.name) + '\',this,\'' + escJsStr(gName) + '\')">✅ 確認報名</button><button class="btn" style="flex:1;margin:0;background:var(--red-bg);color:var(--red-text);box-shadow:none;padding:10px;" onclick="rejectRegister(\'' + escJsStr(r.amId) + '\',\'' + escJsStr(r.name) + '\',this,\'' + escJsStr(gName) + '\')">❌ 退回</button></div></div>';
                 });
                 html += '</div>';
             });
@@ -1068,16 +1099,31 @@ function renderAdminTab(tabName) {
             html += '<p style="text-align:center;padding:30px;color:var(--sub-gray);">目前無待審核案件 ✨</p>';
         } else {
             pendingGroups.forEach(function(g) {
-                html += '<div class="black-header">🪶 ' + g.groupName + ' 雁群 ・ 待審核</div><div class="card-body">';
+                html += '<div class="black-header">🪶 ' + g.groupName + ' 小組 ・ 待審核</div><div class="card-body">';
                 g.items.forEach(function(r) {
-                    const pairLabel = escJsStr(r.invName + ' ➔ ' + r.tarName);
-                    html += '<div style="margin-bottom:20px;border-bottom:1px dashed var(--border);padding-bottom:15px;"><div style="font-size:16px;font-weight:bold;margin-bottom:6px;">' + r.invName + ' ➔ ' + r.tarName + ' <span style="font-weight:normal;color:var(--sub-gray);">($' + r.amt + ')</span></div><div style="font-size:12px;color:var(--sub-gray);margin-bottom:10px;">類型: ' + (r.type || '未標記') + '</div>';
+                    const isCons = r.type === '增加消費';
+                    const typeTagBg = isCons ? 'var(--amber-bg)' : 'var(--green-bg)';
+                    const typeTagColor = isCons ? 'var(--amber-text)' : 'var(--green-text)';
+                    const invDisplay = r.invName + (r.invId ? ('（' + r.invId + '）') : '');
+                    const tarDisplay = r.tarName + (r.tarId ? ('（' + r.tarId + '）') : '');
+                    html += '<div style="margin-bottom:20px;border-bottom:1px dashed var(--border);padding-bottom:15px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                            '<span class="tag" style="background:' + typeTagBg + ';color:' + typeTagColor + ';">' + (r.type || '成功推薦') + '</span>' +
+                            '<span style="font-size:15px;font-weight:800;color:var(--accent);">消費 $' + r.amt + '</span>' +
+                        '</div>' +
+                        '<div style="background:var(--input-bg);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:13px;line-height:1.7;">' +
+                            '<div><span style="color:var(--sub-gray);">🙋 推薦人：</span><b>' + invDisplay + '</b></div>' +
+                            '<div><span style="color:var(--sub-gray);">🌱 被推薦新人：</span><b>' + tarDisplay + '</b></div>' +
+                        '</div>';
                     if (r.img) {
                         r.img.split(',').forEach(function(url, i) {
                             html += '<button type="button" class="btn btn-outline" style="margin-bottom:8px;padding:10px;height:auto;font-size:13px;" onclick="viewImage(\'' + escJsStr(url.trim()) + '\')">📸 查看憑證' + (r.img.split(',').length > 1 ? ' ' + (i + 1) : '') + '</button>';
                         });
                     }
-                    html += '<div style="display:flex;gap:10px;margin-top:6px;"><button class="btn" style="flex:1;background:var(--primary);margin:0;" onclick="processReview(' + r.row + ',\'approve\',this,\'' + pairLabel + '\')">✓ 核准通過</button><button class="btn btn-outline" style="flex:1;margin:0;color:var(--sub-gray);" onclick="processReview(' + r.row + ',\'reject\',this,\'' + pairLabel + '\')">✕ 退回</button></div></div>';
+                    html += '<div style="display:flex;gap:10px;margin-top:6px;">' +
+                        '<button class="btn" style="flex:1;background:var(--primary);margin:0;" onclick="processReview(' + r.row + ',\'approve\',this,\'' + escJsStr(g.groupName) + '\',\'' + escJsStr(r.invName) + '\',\'' + escJsStr(r.tarName) + '\',\'' + escJsStr(r.type || '成功推薦') + '\',\'' + escJsStr(r.amt) + '\')">✓ 核准通過</button>' +
+                        '<button class="btn btn-outline" style="flex:1;margin:0;color:var(--sub-gray);" onclick="processReview(' + r.row + ',\'reject\',this,\'' + escJsStr(g.groupName) + '\',\'' + escJsStr(r.invName) + '\',\'' + escJsStr(r.tarName) + '\',\'' + escJsStr(r.type || '成功推薦') + '\',\'' + escJsStr(r.amt) + '\')">✕ 退回</button>' +
+                    '</div></div>';
                 });
                 html += '</div>';
             });
@@ -1105,7 +1151,7 @@ function renderAdminTab(tabName) {
                 html += '<div class="group-frame"><div class="group-header">' + gName + ' 小組 <span style="margin-left:auto;font-size:12px;font-weight:normal;color:var(--sub-gray);">✅ ' + approvedCount + ' 通過　❌ ' + rejectedCount + ' 退回</span></div>';
                 items.forEach(function(r) {
                     const isApproved = r.status === '通過';
-                    html += '<div class="reviewed-item ' + (isApproved ? 'approved' : 'rejected') + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:bold;font-size:14px;">' + r.invName + ' ➔ ' + r.tarName + '</span><span class="reviewed-status ' + (isApproved ? 'approved' : 'rejected') + '">' + (isApproved ? '✅ 通過' : '❌ 退回') + '</span></div><div style="font-size:12px;color:var(--sub-gray);">類型: ' + (r.type || '—') + ' ｜ $' + r.amt + '</div><div style="font-size:12px;color:var(--sub-gray);margin-top:2px;">審核人: <b>' + r.reviewedBy + '</b> ｜ ' + r.reviewedAt + '</div>';
+                    html += '<div class="reviewed-item ' + (isApproved ? 'approved' : 'rejected') + '"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;"><div style="font-size:13px;line-height:1.6;"><div><span style="color:var(--sub-gray);">推薦人：</span><b>' + r.invName + '</b></div><div><span style="color:var(--sub-gray);">被推薦新人：</span><b>' + r.tarName + '</b></div></div><span class="reviewed-status ' + (isApproved ? 'approved' : 'rejected') + '" style="flex-shrink:0;">' + (isApproved ? '✅ 通過' : '❌ 退回') + '</span></div><div style="font-size:12px;color:var(--sub-gray);">類型: ' + (r.type || '—') + ' ｜ 消費 $' + r.amt + '</div><div style="font-size:12px;color:var(--sub-gray);margin-top:2px;">審核人: <b>' + r.reviewedBy + '</b> ｜ ' + r.reviewedAt + '</div>';
                     if (r.img) {
                         r.img.split(',').forEach(function(url, i) {
                             html += '<button type="button" class="btn btn-outline" style="margin-top:8px;padding:8px;font-size:12px;" onclick="viewImage(\'' + url.trim() + '\')">📸 查看憑證' + (r.img.split(',').length > 1 ? ' ' + (i + 1) : '') + '</button>';
@@ -1190,16 +1236,24 @@ function toggleMemberPanel(id, btn) {
     btn.querySelector('span:last-child').textContent = el.classList.contains('open') ? '▲' : '▼';
 }
 
-async function processReview(row, action, btnEl, pairLabel) {
+async function processReview(row, action, btnEl, groupName, invName, tarName, recType, amt) {
     const isApprove = action === 'approve';
-    const targetDesc = pairLabel ? ('「' + pairLabel + '」') : '這筆紀錄';
+    const isCons = recType === '增加消費';
+    const gTitle = groupName ? (groupName + ' 小組') : '雁群小組';
+    const details = [
+        { label: '所屬雁群', value: gTitle },
+        { label: '推薦人', value: invName || '—' },
+        { label: '被推薦新人', value: tarName || '—' },
+        { label: isCons ? '補登消費金額' : '本次消費金額', value: '$' + (amt !== undefined ? amt : 0) }
+    ];
     const ok = await showConfirmDialog({
         icon: isApprove ? '✨' : '🍂',
         tone: isApprove ? 'approve' : 'danger',
-        title: isApprove ? '核准推薦紀錄' : '退回待審案件',
+        title: isApprove ? (isCons ? '核准增加消費紀錄' : '核准成功推薦紀錄') : '退回待審核案件',
+        details: details,
         desc: isApprove
-            ? ('確定要核准' + targetDesc + '並計入雁群積分嗎？')
-            : ('確定要退回' + targetDesc + '嗎？退回後不會計入推薦總表。'),
+            ? ('確認以上推薦人與新人資料無誤，核准並計入「' + gTitle + '」積分嗎？')
+            : ('確定要退回這筆紀錄嗎？退回後不會計入「' + gTitle + '」推薦總表。'),
         confirmText: isApprove ? '核准通過' : '確定退回',
         cancelText: '再看一下'
     });
@@ -1655,12 +1709,17 @@ async function deleteGift(name) {
 }
 
 // ── 報名審核 ──
-async function approveRegister(amId, name, btnEl) {
+async function approveRegister(amId, name, btnEl, groupName) {
+    const gTitle = groupName ? (groupName + ' 小組') : '雁群小組';
     const ok = await showConfirmDialog({
         icon: '🌿',
         tone: 'approve',
         title: '確認夥伴參賽報名',
-        desc: '確定要通過「' + name + '」的報名申請嗎？確認後夥伴即可開始登記推薦紀錄 🌱',
+        details: [
+            { label: '報名夥伴', value: name + '（' + amId + '）' },
+            { label: '進入雁群', value: gTitle }
+        ],
+        desc: '確定要核准「' + name + ' 進入 ' + gTitle + '」嗎？確認後夥伴即可開始登記推薦紀錄 🌱',
         confirmText: '確認通過',
         cancelText: '取消'
     });
@@ -1693,12 +1752,17 @@ async function approveRegister(amId, name, btnEl) {
         if (btnEl) { btnEl.disabled = false; btnEl.innerText = '✅ 確認報名'; }
     }
 }
-async function rejectRegister(amId, name, btnEl) {
+async function rejectRegister(amId, name, btnEl, groupName) {
+    const gTitle = groupName ? (groupName + ' 小組') : '雁群小組';
     const ok = await showConfirmDialog({
         icon: '🍂',
         tone: 'danger',
         title: '退回報名申請',
-        desc: '確定要退回「' + name + '」的報名嗎？退回後對方可重新填寫資料再報名。',
+        details: [
+            { label: '申請夥伴', value: name + '（' + amId + '）' },
+            { label: '申請雁群', value: gTitle }
+        ],
+        desc: '確定要退回「' + name + '」加入「' + gTitle + '」的報名申請嗎？退回後對方可重新填寫再送出。',
         confirmText: '確定退回',
         cancelText: '取消'
     });

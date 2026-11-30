@@ -1,7 +1,7 @@
 // ==========================================
 // 1. 核心設定區
 // ==========================================
-const APP_VERSION = '2.08';
+const APP_VERSION = '2.09';
 const CHANNEL_ACCESS_TOKEN = 'J0kKhBXygzwYubPguLX7yObD2nX2/V5CgTCmsHYlr9fLWhHouO4PAJHUTRoMgR40w9qPcAdWvnt3l4vo5cWd9n22uj48ZX9lFWeNCNw/bSqkx3ruVqOdDo6xTCH0Ivxmd68tyGo1ReJhz8RLwbo5CQdB04t89/1O/w1cDnyilFU=';
 const SPREADSHEET_ID = '1U7F0L6WvZuF-71UfWQltoCrKXfgAtyocZmOOWCe68jc';
 const DRIVE_FOLDER_ID = '1zNJvKi7uknsSG1eW2NYu8XX9R-0DZHBh';
@@ -699,7 +699,7 @@ function apiGetAdminDashboard(uid) {
 
     if (statusCell === "待審核") {
       if (!groupedPending[gName]) groupedPending[gName] = [];
-      groupedPending[gName].push({ row: i + 1, invName: row[3], tarName: row[5], amt: row[7], img: row[9], type: row[10] });
+      groupedPending[gName].push({ row: i + 1, invId: invId, invName: row[3], tarId: String(row[4] || "").trim(), tarName: row[5], amt: row[7], img: row[9], type: row[10] });
     } else if (statusCell === "通過" || statusCell === "退回") {
       // 已審核紀錄，col[12] 存審核人姓名（新欄位）
       reviewedItems.push({
