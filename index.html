@@ -2,8 +2,17 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta name="theme-color" content="#55826E">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="135 雁群">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <title>CYP135 推薦小幫手</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
@@ -28,11 +37,11 @@
             --red-text:#C53030;
         }
         body{background:var(--bg-light);color:var(--main-dark);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:0;line-height:1.65;}
-        .tab-bar{display:flex;background:rgba(255,255,255,0.96);backdrop-filter:blur(8px);position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(47,59,52,0.04);}
+        .tab-bar{display:flex;background:rgba(255,255,255,0.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:sticky;top:0;z-index:100;padding-top:env(safe-area-inset-top,0px);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(47,59,52,0.04);}
         .tab{flex:1;text-align:center;padding:16px 0;font-size:13px;color:var(--sub-gray);cursor:pointer;position:relative;font-weight:500;transition:color 0.2s;}
         .tab.active{color:var(--primary);font-weight:800;}
         .tab.active::after{content:"";position:absolute;bottom:0;left:22%;width:56%;height:3px;background:var(--primary);border-radius:3px 3px 0 0;}
-        .container{padding:20px;max-width:600px;margin:0 auto;min-height:100vh;box-sizing:border-box;}
+        .container{padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));max-width:600px;margin:0 auto;min-height:100vh;box-sizing:border-box;}
         .group-frame{background:var(--card-bg);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:22px;box-shadow:0 6px 18px rgba(47,59,52,0.05);}
         .group-header{font-size:15px;font-weight:800;color:var(--main-dark);margin-bottom:14px;display:flex;align-items:center;border-left:4px solid var(--primary);padding-left:10px;}
         .card{background:#FBFBF8;padding:15px;border-radius:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);cursor:pointer;transition:border-color 0.2s,background 0.2s;}
@@ -294,6 +303,23 @@
     </div>
 </div>
 
+<!-- PWA 桌面安裝教學 Modal -->
+<div id="pwa-guide-modal" onclick="if(event.target===this) closePwaGuide()" style="display:none;position:fixed;inset:0;background:rgba(30,38,33,0.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:2200;align-items:flex-end;justify-content:center;">
+    <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+            <img src="./icons/icon-192.png" alt="135 雁群" style="width:54px;height:54px;border-radius:14px;box-shadow:0 4px 12px rgba(47,59,52,0.15);flex-shrink:0;">
+            <div>
+                <div style="font-size:16px;font-weight:800;color:var(--main-dark);">將「135 雁群」放到手機桌面</div>
+                <div style="font-size:12px;color:var(--sub-gray);margin-top:2px;">全螢幕獨立視窗・每天一秒直入免重登</div>
+            </div>
+        </div>
+        <div id="pwa-guide-steps" style="background:var(--input-bg);border:1px solid var(--border);border-radius:14px;padding:14px 16px;font-size:13px;color:var(--main-dark);line-height:1.75;"></div>
+        <button type="button" class="btn btn-warm" id="btn-copy-pwa-url" onclick="copyPwaUrl()" style="display:none;margin-top:14px;">📋 複製安裝網址（貼至 Safari / Chrome）</button>
+        <button type="button" class="btn btn-outline" onclick="closePwaGuide()" style="margin-top:10px;">我知道了</button>
+    </div>
+</div>
+
 <div class="tab-bar" id="main-tabs">
     <div class="tab active" onclick="switchTab('ref')" id="t-ref">成功推薦</div>
     <div class="tab" onclick="switchTab('cons')" id="t-cons">增加消費</div>
@@ -302,6 +328,17 @@
 </div>
 
 <div class="container">
+    <!-- 外部瀏覽器 / 桌面 PWA 首次 LINE 登入引導頁 -->
+    <div id="pwa-login-page" class="page" style="display:none">
+        <div class="group-frame" style="text-align:center;padding:28px 22px;margin-top:18px;">
+            <img src="./icons/icon-192.png" alt="135 雁群" style="width:72px;height:72px;border-radius:18px;box-shadow:0 8px 22px rgba(65,107,88,0.22);margin-bottom:14px;">
+            <h2 style="margin:0 0 8px;font-size:20px;">CYP135 推薦小幫手</h2>
+            <p id="pwa-login-desc" style="margin:0 0 20px;font-size:13px;color:var(--sub-gray);line-height:1.65;">首次在瀏覽器或桌面 App 開啟時，請先連結一次您的 LINE 帳號；完成後系統會自動記住您的身分，之後點開即可一秒直入 🌿</p>
+            <button class="btn" type="button" onclick="startExternalLineLogin()" style="margin-top:0;">💚 使用 LINE 帳號驗證登入</button>
+            <button class="btn btn-outline" type="button" id="btn-pwa-login-install" onclick="openPwaGuide()" style="margin-top:10px;">📲 先加到手機桌面（變成 App）</button>
+        </div>
+    </div>
+
     <!-- 身分認領 / 報名入口 -->
     <div id="reg-page" class="page" style="display:none">
         <div style="text-align:center;margin:8px 0 22px;">
@@ -411,12 +448,16 @@
         <div id="admin-content"></div>
     </div>
 
-    <!-- 版本標示：前後端版本不一致代表有一邊沒部署成功 -->
-    <div id="app-version" style="text-align:center;color:var(--sub-gray);opacity:0.7;font-size:11px;padding:24px 0 8px;"></div>
+    <!-- PWA 桌面捷徑引導與版本標示 -->
+    <div id="pwa-footer-bar" style="text-align:center;padding-top:18px;">
+        <button type="button" id="btn-install-pwa" onclick="openPwaGuide()" style="background:var(--soft-bg);color:var(--header-text);border:1px solid var(--border);border-radius:999px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;">📲 將「135 雁群」加到手機桌面</button>
+        <button type="button" id="btn-pwa-logout" onclick="switchPwaAccount()" style="display:none;background:none;border:none;color:var(--sub-gray);font-size:11px;text-decoration:underline;cursor:pointer;margin-left:8px;">切換 LINE 帳號</button>
+    </div>
+    <div id="app-version" style="text-align:center;color:var(--sub-gray);opacity:0.7;font-size:11px;padding:12px 0 8px;"></div>
 </div>
 
 <script>
-const APP_VERSION = '2.07';
+const APP_VERSION = '2.08';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyxa8Zbw9EkZRfp-XWcdWRp_xMoBUeSVSIvHBKdW6WMSjd2C40faKjv_iiB58OBumtB/exec';
 // registered：是否已完成身分認領。false 時一律只能停在認領頁
 let state = {
@@ -720,6 +761,8 @@ async function refreshData() {
                 if (vEl) vEl.innerText = 'v' + APP_VERSION + '　後端 v' + d.version;
             }
             document.getElementById('reg-page').style.display = 'none';
+            const pwaLoginEl = document.getElementById('pwa-login-page');
+            if (pwaLoginEl) pwaLoginEl.style.display = 'none';
             document.getElementById('main-tabs').style.display = 'flex';
             const mainPages = ['ref', 'cons', 'group', 'adm'];
             const anyMainVisible = mainPages.some(function(pid) {
@@ -1972,13 +2015,140 @@ async function submitProxyRegister() {
     }
 }
 
+// ── PWA 安裝引導、Service Worker 與桌面免重登機制 ──
+const PWA_UID_KEY = 'cyp135_pwa_uid';
+let deferredInstallPrompt = null;
+
+function isStandalonePWA() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+
+window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+});
+
+window.addEventListener('appinstalled', function() {
+    deferredInstallPrompt = null;
+    syncPwaFooterUI();
+    showToast('🎉 已成功將「135 雁群」加到手機桌面！');
+});
+
+function syncPwaFooterUI() {
+    const standalone = isStandalonePWA();
+    const installBtn = document.getElementById('btn-install-pwa');
+    const loginInstallBtn = document.getElementById('btn-pwa-login-install');
+    const logoutBtn = document.getElementById('btn-pwa-logout');
+    const inLineApp = (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient());
+    if (installBtn) installBtn.style.display = standalone ? 'none' : 'inline-block';
+    if (loginInstallBtn) loginInstallBtn.style.display = standalone ? 'none' : 'block';
+    if (logoutBtn) logoutBtn.style.display = (!inLineApp && localStorage.getItem(PWA_UID_KEY)) ? 'inline-block' : 'none';
+}
+
+async function openPwaGuide() {
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch(e) {}
+        deferredInstallPrompt = null;
+        return;
+    }
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const inLine = (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) || /Line\//i.test(ua);
+    const stepsEl = document.getElementById('pwa-guide-steps');
+    const copyBtn = document.getElementById('btn-copy-pwa-url');
+
+    if (inLine) {
+        stepsEl.innerHTML =
+            '<b>目前在 LINE 聊天室視窗中，只需 2 步即可放到桌面：</b><br>' +
+            '1️⃣ 點選畫面角落的選單（<b>⋮</b> 或分享圖示），選擇 <b>「以預設瀏覽器開啟」</b>（iPhone 為 Safari、Android 為 Chrome）。<br>' +
+            '2️⃣ 在瀏覽器中點選 <b>「分享 ➔ 加入主畫面」</b>（或「安裝應用程式」），桌面就會出現專屬的 <b>135 雁群</b> 圖示囉！';
+        copyBtn.style.display = 'block';
+    } else if (isIOS) {
+        stepsEl.innerHTML =
+            '<b>📱 iPhone / iPad 安裝步驟：</b><br>' +
+            '1️⃣ 點選 Safari 下方工具列的 <b>「分享圖示 📤」</b>。<br>' +
+            '2️⃣ 往下滑動選單，點選 <b>「加入主畫面 ➕」</b>。<br>' +
+            '3️⃣ 點選右上角 <b>「新增」</b>，桌面就會出現 <b>135 雁群</b> 全螢幕 App 囉！';
+        copyBtn.style.display = 'none';
+    } else {
+        stepsEl.innerHTML =
+            '<b>📱 手機／電腦瀏覽器安裝步驟：</b><br>' +
+            '1️⃣ 點選瀏覽器右上角的 <b>「⋮」</b> 選單。<br>' +
+            '2️⃣ 點選 <b>「安裝應用程式」</b> 或 <b>「加到主畫面」</b>，即可從桌面全螢幕一秒開啟！';
+        copyBtn.style.display = 'none';
+    }
+    document.getElementById('pwa-guide-modal').style.display = 'flex';
+}
+
+function closePwaGuide() {
+    document.getElementById('pwa-guide-modal').style.display = 'none';
+}
+
+async function copyPwaUrl() {
+    const cleanUrl = window.location.origin + window.location.pathname;
+    try {
+        await navigator.clipboard.writeText(cleanUrl);
+        showToast('✅ 已複製網址！請打開 Safari 或 Chrome 貼上開啟');
+    } catch(e) {
+        showToast('請使用右上選單「以預設瀏覽器開啟」');
+    }
+}
+
+function showPwaLoginGate() {
+    document.getElementById('loading').style.display = 'none';
+    document.querySelectorAll('.page').forEach(function(p) { p.style.display = 'none'; });
+    document.getElementById('main-tabs').style.display = 'none';
+    document.getElementById('pwa-login-page').style.display = 'block';
+    syncPwaFooterUI();
+}
+
+function startExternalLineLogin() {
+    if (window.location.hash) {
+        try { sessionStorage.setItem('cyp135_post_login_hash', window.location.hash); } catch(e) {}
+    }
+    const cleanRedirect = window.location.origin + window.location.pathname;
+    liff.login({ redirectUri: cleanRedirect });
+}
+
+async function switchPwaAccount() {
+    const ok = await showConfirmDialog({
+        icon: '🌿',
+        tone: 'approve',
+        title: '切換 LINE 帳號',
+        desc: '確定要清除目前記住的登入身分，重新透過 LINE 驗證帳號嗎？',
+        confirmText: '重新登入',
+        cancelText: '取消'
+    });
+    if (!ok) return;
+    try { localStorage.removeItem(PWA_UID_KEY); } catch(e) {}
+    try { if (typeof liff !== 'undefined' && liff.isLoggedIn()) liff.logout(); } catch(e) {}
+    location.reload();
+}
+
+function cleanOAuthParamsFromUrl() {
+    if (window.location.search && /(?:[?&])(code|state|liffClientId|liffRedirectUri)=/.test(window.location.search)) {
+        const savedHash = (function() { try { return sessionStorage.getItem('cyp135_post_login_hash') || ''; } catch(e) { return ''; } })();
+        try { sessionStorage.removeItem('cyp135_post_login_hash'); } catch(e) {}
+        const targetHash = window.location.hash || savedHash;
+        window.history.replaceState({}, document.title, window.location.pathname + targetHash);
+    }
+}
+
 // ── 初始化 ──
 window.onload = function() {
     document.getElementById('app-version').innerText = 'v' + APP_VERSION;
     setupImageInput('tarImg', 'tarImg-preview', 'ref');
     setupImageInput('cImg', 'cImg-preview', 'cons');
+    syncPwaFooterUI();
+
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js').catch(function() {});
+    }
+
     const isDev = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
     const goToHash = function() {
+        syncPwaFooterUI();
         const hash = window.location.hash.replace('#', '');
         // 報名頁一律開放（未報名的人本來就要走這裡）
         if (hash === 'register') { openRegisterPage(); return; }
@@ -1992,22 +2162,47 @@ window.onload = function() {
         refreshData().then(goToHash);
     } else {
         liff.init({ liffId: '2009757582-16dFzRuc' }).then(function() {
-            if (!liff.isLoggedIn()) {
-                liff.login();
-            } else {
+            const inLineClient = Boolean(liff.isInClient && liff.isInClient());
+            if (liff.isLoggedIn()) {
                 liff.getProfile().then(function(p) {
                     state.uid = p.userId;
+                    try { localStorage.setItem(PWA_UID_KEY, p.userId); } catch(e) {}
+                    cleanOAuthParamsFromUrl();
                     refreshData().then(goToHash);
                 }).catch(function(err) {
                     console.error('getProfile error:', err);
-                    document.getElementById('loading').style.display = 'none';
-                    showToast('無法取得 LINE 身分，請重新開啟');
+                    // Token 過期時：若非 LINE 內建視窗且本機已有記憶過的 UID，直接無縫沿用免重登
+                    const cachedUid = (function() { try { return localStorage.getItem(PWA_UID_KEY) || ''; } catch(e) { return ''; } })();
+                    if (!inLineClient && cachedUid) {
+                        state.uid = cachedUid;
+                        refreshData().then(goToHash);
+                    } else if (inLineClient) {
+                        liff.login();
+                    } else {
+                        showPwaLoginGate();
+                    }
                 });
+            } else {
+                const cachedUid = (function() { try { return localStorage.getItem(PWA_UID_KEY) || ''; } catch(e) { return ''; } })();
+                if (inLineClient) {
+                    liff.login();
+                } else if (cachedUid) {
+                    state.uid = cachedUid;
+                    refreshData().then(goToHash);
+                } else {
+                    showPwaLoginGate();
+                }
             }
         }).catch(function(err) {
             console.error('liff.init error:', err);
-            document.getElementById('loading').style.display = 'none';
-            showToast('LIFF 初始化失敗：' + err.toString());
+            const cachedUid = (function() { try { return localStorage.getItem(PWA_UID_KEY) || ''; } catch(e) { return ''; } })();
+            if (cachedUid) {
+                state.uid = cachedUid;
+                refreshData().then(goToHash);
+            } else {
+                document.getElementById('loading').style.display = 'none';
+                showToast('LIFF 初始化失敗：' + err.toString());
+            }
         });
     }
 };

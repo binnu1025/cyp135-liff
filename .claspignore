@@ -1,5 +1,11 @@
-# index.html 是前端頁面，不屬於 GAS 專案（doGet 只回 JSON）
+# 前端頁面與 PWA 靜態資源，不屬於 GAS 專案（doGet 只回 JSON）
 index.html
+manifest.json
+sw.js
+icons/**
+*.png
+*.svg
+*.ico
 
 # 版控與工具產出
 .git/**
