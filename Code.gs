@@ -1,7 +1,7 @@
 // ==========================================
 // 1. 核心設定區
 // ==========================================
-const APP_VERSION = '2.06';
+const APP_VERSION = '2.07';
 const CHANNEL_ACCESS_TOKEN = 'J0kKhBXygzwYubPguLX7yObD2nX2/V5CgTCmsHYlr9fLWhHouO4PAJHUTRoMgR40w9qPcAdWvnt3l4vo5cWd9n22uj48ZX9lFWeNCNw/bSqkx3ruVqOdDo6xTCH0Ivxmd68tyGo1ReJhz8RLwbo5CQdB04t89/1O/w1cDnyilFU=';
 const SPREADSHEET_ID = '1U7F0L6WvZuF-71UfWQltoCrKXfgAtyocZmOOWCe68jc';
 const DRIVE_FOLDER_ID = '1zNJvKi7uknsSG1eW2NYu8XX9R-0DZHBh';
@@ -407,44 +407,93 @@ function apiSubmitReferral(p) {
       return { success: false, message: msg };
     }
 
+    // 欄位完整性與合理性把關
+    const invIdStr = String((p && p.invId) || "").trim();
+    const invNameStr = String((p && p.invName) || "").trim();
+    const tarIdStr = String((p && p.tarId) || "").trim();
+    const tarNameStr = String((p && p.tarName) || "").trim();
+    const typeStr = String((p && p.type) || "").trim();
+    const amtNum = Number(p && p.amt);
+
+    if (!invIdStr || !tarIdStr || !tarNameStr)
+      return { success: false, message: "⚠️ 請完整填寫推薦人、新人編號與姓名。" };
+    if (invIdStr === tarIdStr)
+      return { success: false, message: "⚠️ 推薦人編號與新人編號不可相同。" };
+    if (isNaN(amtNum) || amtNum < 0)
+      return { success: false, message: "⚠️ 消費金額格式不正確，請填寫 0 以上的數字。" };
+    if (typeStr === '增加消費' && amtNum <= 0)
+      return { success: false, message: "⚠️ 補填消費金額須大於 0 元。" };
+    if (typeStr === '成功推薦' && (!p.date || String(p.date) < '2026-03-01'))
+      return { success: false, message: "⚠️ 推薦日期需在 2026/03/01 之後。" };
+
+    const imageList = Array.isArray(p.imageData) ? p.imageData.filter(d => d && d.length > 50) : (p.imageData && p.imageData.length > 50 ? [p.imageData] : []);
+    if (imageList.length === 0)
+      return { success: false, message: "⚠️ 請至少上傳一張憑證照片。" };
+
+    // 後端硬性攔截重複新人編號（上傳圖片前先檢查一次，避免產生孤兒圖片）
+    if (typeStr === '成功推薦') {
+      const dupCheck = apiCheckTarId(tarIdStr, ss);
+      if (dupCheck.exists) return { success: false, message: dupCheck.message };
+    }
+
     const folder = DriveApp.getFolderById(DRIVE_FOLDER_ID);
-    const imageList = Array.isArray(p.imageData) ? p.imageData : (p.imageData ? [p.imageData] : []);
     const imgUrls = [];
     imageList.forEach((imgData, i) => {
-      if (!imgData || imgData.length <= 50) return;
       const parts = imgData.split(',');
       const mimeType = parts[0].split(':')[1].split(';')[0];
-      const blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), mimeType, `[待審]_${p.invName}推薦_${p.tarName}_${i + 1}`);
+      const blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), mimeType, `[待審]_${invNameStr}推薦_${tarNameStr}_${i + 1}`);
       const file = folder.createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       imgUrls.push("https://lh3.googleusercontent.com/d/" + file.getId());
     });
     const imgUrlStr = imgUrls.join(',');
     const firstFileId = imgUrls.length > 0 ? imgUrls[0].replace("https://lh3.googleusercontent.com/d/", "") : "";
-    const sheet = ss.getSheetByName('待審核清單');
-    sheet.appendRow([new Date(), p.uid, p.invId, p.invName, p.tarId, p.tarName, p.date, Number(p.amt) || 0, "待審核", imgUrlStr, p.type, firstFileId]);
-    return { success: true, message: "✨ 資料已提交。" };
-  } catch(e) { return { success: false, message: "失敗：" + e.toString() }; }
+
+    const lock = LockService.getScriptLock();
+    try { lock.waitLock(10000); } catch(e) { return { success: false, message: "系統忙碌中，請稍後再試。" }; }
+    try {
+      if (typeStr === '成功推薦') {
+        const dupRecheck = apiCheckTarId(tarIdStr, ss);
+        if (dupRecheck.exists) return { success: false, message: dupRecheck.message };
+      }
+      const sheet = ss.getSheetByName('待審核清單');
+      sheet.appendRow([new Date(), p.uid, invIdStr, invNameStr, tarIdStr, tarNameStr, p.date, amtNum, "待審核", imgUrlStr, typeStr, firstFileId]);
+      SpreadsheetApp.flush();
+    } finally {
+      lock.releaseLock();
+    }
+    return { success: true, message: "✨ 紀錄已送出，等待會長審核！" };
+  } catch(e) { return { success: false, message: "送出失敗：" + e.toString() }; }
 }
 
-function apiCheckTarId(tarId) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const tarIdStr = String(tarId).trim();
-  const rosterSheet = ss.getSheetByName('雁群總名冊');
+function apiCheckTarId(tarId, ss) {
+  const book = ss || SpreadsheetApp.openById(SPREADSHEET_ID);
+  const tarIdStr = String(tarId || "").trim();
+  if (!tarIdStr) return { exists: false };
+
+  const rosterSheet = book.getSheetByName('雁群總名冊');
   const rosterLast = rosterSheet ? rosterSheet.getLastRow() : 0;
   if (rosterLast > 1) {
-    // 只讀 B 欄（安麗編號）
-    const roster = rosterSheet.getRange(2, 2, rosterLast - 1, 1).getValues();
-    if (roster.some(r => String(r[0]).trim() === tarIdStr))
-      return { exists: true, message: `⚠️ 編號 ${tarId} 已是報名者，請再次確認編號。` };
+    // 讀 B~E 欄（安麗編號與狀態），略過已退回列
+    const roster = rosterSheet.getRange(2, 2, rosterLast - 1, 4).getValues();
+    if (roster.some(r => String(r[0]).trim() === tarIdStr && String(r[3] || "").trim() !== "退回"))
+      return { exists: true, message: `⚠️ 編號 ${tarIdStr} 已在參賽名冊中，無法列為被推薦新人，請確認編號。` };
   }
-  const totalSheet = ss.getSheetByName('推薦總表');
+  const totalSheet = book.getSheetByName('推薦總表');
   const totalLast = totalSheet ? totalSheet.getLastRow() : 0;
   if (totalLast > 1) {
     // 只讀 E 欄（新人編號）
     const records = totalSheet.getRange(2, 5, totalLast - 1, 1).getValues();
     if (records.some(r => String(r[0]).trim() === tarIdStr))
-      return { exists: true, message: `⚠️ 編號 ${tarId} 已是被推薦者，請再次確認編號。` };
+      return { exists: true, message: `⚠️ 編號 ${tarIdStr} 已是被推薦過的新人，不可重複推薦（若要補登消費請至「增加消費」分頁）。` };
+  }
+  const pendingSheet = book.getSheetByName('待審核清單');
+  const pendingLast = pendingSheet ? pendingSheet.getLastRow() : 0;
+  if (pendingLast > 1) {
+    // 讀 E~K 欄（E=新人編號, I=狀態, K=類型）
+    const pendingRows = pendingSheet.getRange(2, 5, pendingLast - 1, 7).getValues();
+    if (pendingRows.some(r => String(r[0]).trim() === tarIdStr && String(r[4] || "").trim() === "待審核" && String(r[6] || "").trim() === "成功推薦"))
+      return { exists: true, message: `⚠️ 編號 ${tarIdStr} 目前已有待審核的推薦紀錄，請勿重複送出。` };
   }
   return { exists: false };
 }
@@ -901,8 +950,10 @@ function apiGetGiftData(uid) {
 
 function apiAddGift(p) {
   try {
-    if (!p.name) return { success: false, message: "請填寫禮物名稱" };
+    if (!p.name || !String(p.name).trim()) return { success: false, message: "請填寫禮物名稱" };
     if (!p.classroom) return { success: false, message: "無法取得教室資訊" };
+    if (p.total !== undefined && p.total !== "" && (isNaN(Number(p.total)) || Number(p.total) < 0))
+      return { success: false, message: "⚠️ 禮物數量請填寫 0 以上的數字。" };
     const ss        = SpreadsheetApp.openById(SPREADSHEET_ID);
     if (!getPresidentInfo(p && p.uid, ss).isPresident)
       return { success: false, message: "❌ 只有會長能管理禮物。" };

@@ -52,6 +52,8 @@
         .tag-green{background:var(--green-bg);color:var(--green-text);}
         .btn{width:100%;background:var(--primary);color:#fff;border:none;padding:15px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;margin-top:10px;box-shadow:0 4px 12px rgba(85,130,110,0.2);transition:background 0.2s,opacity 0.2s;}
         .btn:active{background:var(--primary-dark);}
+        .btn:disabled{opacity:0.45 !important;cursor:not-allowed !important;box-shadow:none !important;}
+        input.input-invalid,select.input-invalid{border-color:#D96B6B !important;background:#FFF8F8 !important;box-shadow:0 0 0 3px rgba(197,48,48,0.12) !important;}
         .btn-outline{background:var(--soft-bg);color:var(--header-text);box-shadow:none;border:1px solid var(--border);}
         .btn-warm{background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(201,132,84,0.2);}
         #toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-14px);opacity:0;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(255,255,255,0.98);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--main-dark);border:1px solid var(--border);padding:11px 18px 11px 13px;border-radius:18px;z-index:9999;display:flex;align-items:center;gap:11px;text-align:left;box-shadow:0 12px 32px rgba(35,48,40,0.14);transition:opacity 0.24s ease,transform 0.24s cubic-bezier(0.22,1,0.36,1);}
@@ -223,7 +225,9 @@
             </div>
             <!-- 報名表單 -->
             <div id="self-reg-form">
-                <label>安麗編號</label><input type="number" id="self-amId" placeholder="請輸入安麗編號">
+                <label>安麗編號</label>
+                <input type="number" id="self-amId" placeholder="請輸入安麗編號" oninput="onSelfAmIdInput()" onblur="checkSelfAmId()">
+                <div class="field-warn" id="self-amId-warn"></div>
                 <label>姓名</label><input type="text" id="self-name" placeholder="請輸入完整姓名">
                 <label>所屬雁群</label><select id="self-group"><option value="">請選擇雁群</option></select>
                 <button class="btn" type="button" id="btn-self-reg" onclick="submitSelfRegister()" style="margin-top:20px;">送出我的報名 ✨</button>
@@ -246,7 +250,7 @@
             <!-- 代報名表單 -->
             <div id="proxy-reg-form">
                 <label>夥伴安麗編號</label>
-                <input type="number" id="proxy-amId" placeholder="請輸入對方安麗編號" onblur="checkProxyAmId()">
+                <input type="number" id="proxy-amId" placeholder="請輸入對方安麗編號" oninput="onProxyAmIdInput()" onblur="checkProxyAmId()">
                 <div class="field-warn" id="proxy-amId-warn"></div>
                 <label>夥伴姓名</label><input type="text" id="proxy-name" placeholder="請輸入對方姓名">
                 <label>所屬雁群</label><select id="proxy-group"><option value="">請選擇雁群</option></select>
@@ -349,13 +353,17 @@
             <h2 style="margin-top:0;margin-bottom:4px;font-size:19px;">🌱 成功推薦登記</h2>
             <p style="margin:0 0 12px;font-size:13px;color:var(--sub-gray);">記錄夥伴的新推薦成果，送出後將由會長協助確認</p>
             <form id="refForm">
-                <label>推薦人</label><select id="inv-select" required></select>
+                <label>推薦人</label><select id="inv-select" required onchange="onRefFieldChange()"></select>
                 <label>新人編號</label>
-                <input type="number" id="tarId" placeholder="請輸入新人安麗編號" required onblur="checkTarId()">
+                <input type="number" id="tarId" placeholder="請輸入新人安麗編號" required oninput="onTarIdInput()" onblur="checkTarId()">
                 <div class="field-warn" id="tarId-warn"></div>
                 <label>新人姓名</label><input type="text" id="tarName" placeholder="請輸入新人姓名" required>
-                <label>推薦日期</label><input type="date" id="tarDate" min="2026-03-01" required>
-                <label>消費金額</label><input type="number" id="tarAmt" placeholder="如未消費請填 0" required>
+                <label>推薦日期</label>
+                <input type="date" id="tarDate" min="2026-03-01" required onchange="onRefFieldChange()">
+                <div class="field-warn" id="tarDate-warn"></div>
+                <label>消費金額</label>
+                <input type="number" id="tarAmt" min="0" placeholder="如未消費請填 0" required oninput="onRefFieldChange()">
+                <div class="field-warn" id="tarAmt-warn"></div>
                 <label>憑證照片（可選多張）</label>
                 <div class="file-input-wrap"><label class="file-input-btn" for="tarImg">📷 選擇圖片</label><input type="file" id="tarImg" accept="image/*" multiple></div>
                 <div class="img-hint">最多 5 張，點縮圖可放大檢視，點 ✕ 可移除</div>
@@ -376,7 +384,9 @@
             <form id="submitConsForm">
                 <input type="hidden" id="cTarId"><input type="hidden" id="cTarName">
                 <input type="hidden" id="cInvId"><input type="hidden" id="cInvName">
-                <label>補填消費金額</label><input type="number" id="cAmt" placeholder="請輸入本次新增消費金額" required>
+                <label>補填消費金額</label>
+                <input type="number" id="cAmt" min="1" placeholder="請輸入本次新增消費金額" required oninput="onConsFieldChange()">
+                <div class="field-warn" id="cAmt-warn"></div>
                 <label>憑證照片（可選多張）</label>
                 <div class="file-input-wrap"><label class="file-input-btn" for="cImg">📷 選擇圖片</label><input type="file" id="cImg" accept="image/*" multiple></div>
                 <div class="img-hint">最多 5 張，點縮圖可放大檢視，點 ✕ 可移除</div>
@@ -406,7 +416,7 @@
 </div>
 
 <script>
-const APP_VERSION = '2.06';
+const APP_VERSION = '2.07';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyxa8Zbw9EkZRfp-XWcdWRp_xMoBUeSVSIvHBKdW6WMSjd2C40faKjv_iiB58OBumtB/exec';
 // registered：是否已完成身分認領。false 時一律只能停在認領頁
 let state = {
@@ -427,6 +437,40 @@ let modalPayload = {};
 let confirmPayload = {};
 let selectedFiles = { ref: [], cons: [] };
 let contestStatusCache = null;
+// 欄位驗證防呆狀態：只要有重複編號或欄位異常，立即鎖住對應送出鈕且阻擋提交
+let fieldGuard = {
+    tarId:   { checkedVal: '', checking: false, invalid: false, message: '', seq: 0, timer: null },
+    selfId:  { checkedVal: '', checking: false, invalid: false, message: '', seq: 0, timer: null },
+    proxyId: { checkedVal: '', checking: false, invalid: false, message: '', seq: 0, timer: null },
+    refOtherInvalid: false,
+    consInvalid: false
+};
+
+function setFieldWarn(inputId, warnId, msg) {
+    const inputEl = document.getElementById(inputId);
+    const warnEl = document.getElementById(warnId);
+    if (!warnEl) return;
+    if (msg) {
+        warnEl.innerText = msg;
+        warnEl.classList.add('show');
+        if (inputEl) inputEl.classList.add('input-invalid');
+    } else {
+        warnEl.innerText = '';
+        warnEl.classList.remove('show');
+        if (inputEl) inputEl.classList.remove('input-invalid');
+    }
+}
+
+function syncRegButtons() {
+    const selfBtn = document.getElementById('btn-self-reg');
+    if (selfBtn) {
+        selfBtn.disabled = fieldGuard.selfId.invalid || fieldGuard.selfId.checking;
+    }
+    const proxyBtn = document.getElementById('btn-proxy-reg');
+    if (proxyBtn) {
+        proxyBtn.disabled = fieldGuard.proxyId.invalid || fieldGuard.proxyId.checking;
+    }
+}
 
 // ── 工具函式：溫馨提示卡與自訂確認對話框 ──
 let toastTimer = null;
@@ -590,15 +634,22 @@ function viewImage(url) {
 
 function syncSubmitButtons() {
     const isContestActive = !contestStatusCache || contestStatusCache.status === 'active';
-    const allow = isContestActive && state.canSubmit;
-    ['btn-ref', 'btn-cons'].forEach(function(id) {
-        const btn = document.getElementById(id);
-        if (btn) {
-            btn.disabled = !allow;
-            btn.style.opacity = allow ? '1' : '0.45';
-            btn.style.cursor = allow ? 'pointer' : 'not-allowed';
-        }
-    });
+    const baseAllow = isContestActive && state.canSubmit;
+    const allowRef = baseAllow && !fieldGuard.tarId.invalid && !fieldGuard.tarId.checking && !fieldGuard.refOtherInvalid;
+    const allowCons = baseAllow && !fieldGuard.consInvalid;
+
+    const refBtn = document.getElementById('btn-ref');
+    if (refBtn) {
+        refBtn.disabled = !allowRef;
+        refBtn.style.opacity = allowRef ? '1' : '0.45';
+        refBtn.style.cursor = allowRef ? 'pointer' : 'not-allowed';
+    }
+    const consBtn = document.getElementById('btn-cons');
+    if (consBtn) {
+        consBtn.disabled = !allowCons;
+        consBtn.style.opacity = allowCons ? '1' : '0.45';
+        consBtn.style.cursor = allowCons ? 'pointer' : 'not-allowed';
+    }
 }
 
 function applyRegStatusBanner() {
@@ -915,6 +966,10 @@ function selectForCons(tid, tname, iid, iname) {
     document.getElementById('cTarName').value = tname;
     document.getElementById('cInvId').value = iid;
     document.getElementById('cInvName').value = iname;
+    document.getElementById('cAmt').value = '';
+    setFieldWarn('cAmt', 'cAmt-warn', '');
+    fieldGuard.consInvalid = false;
+    syncSubmitButtons();
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 }
 
@@ -1122,15 +1177,153 @@ async function processReview(row, action, btnEl, pairLabel) {
     }
 }
 
-async function checkTarId() {
+function onRefFieldChange() {
+    const invId = (document.getElementById('inv-select') && document.getElementById('inv-select').value) || '';
+    const tarId = (document.getElementById('tarId') && document.getElementById('tarId').value.trim()) || '';
+    const tarDate = (document.getElementById('tarDate') && document.getElementById('tarDate').value) || '';
+    const tarAmtRaw = (document.getElementById('tarAmt') && document.getElementById('tarAmt').value) || '';
+
+    let hasErr = false;
+    if (tarDate && tarDate < '2026-03-01') {
+        setFieldWarn('tarDate', 'tarDate-warn', '⚠️ 推薦日期需在 2026/03/01 之後喔！');
+        hasErr = true;
+    } else {
+        setFieldWarn('tarDate', 'tarDate-warn', '');
+    }
+
+    if (tarAmtRaw !== '' && (isNaN(Number(tarAmtRaw)) || Number(tarAmtRaw) < 0)) {
+        setFieldWarn('tarAmt', 'tarAmt-warn', '⚠️ 消費金額不能為負數喔！');
+        hasErr = true;
+    } else {
+        setFieldWarn('tarAmt', 'tarAmt-warn', '');
+    }
+
+    // 若切換推薦人導致與新人編號相同，立即攔截；若原本因相同被擋、切換後已不同則重新檢查 tarId
+    if (tarId && invId && tarId === invId) {
+        fieldGuard.tarId.invalid = true;
+        fieldGuard.tarId.checkedVal = '';
+        fieldGuard.tarId.message = '⚠️ 新人編號不能與推薦人相同喔！';
+        setFieldWarn('tarId', 'tarId-warn', fieldGuard.tarId.message);
+    } else if (fieldGuard.tarId.message === '⚠️ 新人編號不能與推薦人相同喔！') {
+        fieldGuard.tarId.invalid = false;
+        fieldGuard.tarId.message = '';
+        setFieldWarn('tarId', 'tarId-warn', '');
+        if (tarId) checkTarId();
+    }
+
+    fieldGuard.refOtherInvalid = hasErr;
+    syncSubmitButtons();
+    return !hasErr;
+}
+
+function onConsFieldChange() {
+    const cAmtRaw = (document.getElementById('cAmt') && document.getElementById('cAmt').value) || '';
+    if (cAmtRaw !== '' && (isNaN(Number(cAmtRaw)) || Number(cAmtRaw) <= 0)) {
+        setFieldWarn('cAmt', 'cAmt-warn', '⚠️ 補填消費金額請填寫大於 0 的數字喔！');
+        fieldGuard.consInvalid = true;
+    } else {
+        setFieldWarn('cAmt', 'cAmt-warn', '');
+        fieldGuard.consInvalid = false;
+    }
+    syncSubmitButtons();
+    return !fieldGuard.consInvalid;
+}
+
+function onTarIdInput() {
+    const g = fieldGuard.tarId;
+    if (g.timer) clearTimeout(g.timer);
+    g.seq++;
+    g.checking = false;
+    g.checkedVal = '';
     const tarId = document.getElementById('tarId').value.trim();
-    const warn = document.getElementById('tarId-warn');
-    if (!tarId) { warn.classList.remove('show'); return; }
+    const invId = (document.getElementById('inv-select') && document.getElementById('inv-select').value) || '';
+
+    if (!tarId) {
+        g.invalid = false;
+        g.message = '';
+        setFieldWarn('tarId', 'tarId-warn', '');
+        syncSubmitButtons();
+        return;
+    }
+    if (!/^\d+$/.test(tarId)) {
+        g.invalid = true;
+        g.message = '⚠️ 新人編號請輸入純數字喔！';
+        setFieldWarn('tarId', 'tarId-warn', g.message);
+        syncSubmitButtons();
+        return;
+    }
+    if (invId && tarId === invId) {
+        g.invalid = true;
+        g.message = '⚠️ 新人編號不能與推薦人相同喔！';
+        setFieldWarn('tarId', 'tarId-warn', g.message);
+        syncSubmitButtons();
+        return;
+    }
+
+    g.invalid = false;
+    g.message = '';
+    setFieldWarn('tarId', 'tarId-warn', '');
+    syncSubmitButtons();
+    g.timer = setTimeout(function() { checkTarId(); }, 420);
+}
+
+async function checkTarId(force) {
+    const g = fieldGuard.tarId;
+    if (g.timer) { clearTimeout(g.timer); g.timer = null; }
+    const tarId = document.getElementById('tarId').value.trim();
+    const invId = (document.getElementById('inv-select') && document.getElementById('inv-select').value) || '';
+
+    if (!tarId) {
+        g.invalid = false; g.checking = false; g.checkedVal = ''; g.message = '';
+        setFieldWarn('tarId', 'tarId-warn', '');
+        syncSubmitButtons();
+        return false;
+    }
+    if (!/^\d+$/.test(tarId)) {
+        g.invalid = true; g.checking = false; g.checkedVal = '';
+        g.message = '⚠️ 新人編號請輸入純數字喔！';
+        setFieldWarn('tarId', 'tarId-warn', g.message);
+        syncSubmitButtons();
+        return false;
+    }
+    if (invId && tarId === invId) {
+        g.invalid = true; g.checking = false; g.checkedVal = '';
+        g.message = '⚠️ 新人編號不能與推薦人相同喔！';
+        setFieldWarn('tarId', 'tarId-warn', g.message);
+        syncSubmitButtons();
+        return false;
+    }
+    if (!force && g.checkedVal === tarId) {
+        return !g.invalid;
+    }
+
+    const reqSeq = ++g.seq;
+    g.checking = true;
+    syncSubmitButtons();
     try {
-        const res = await apiCall('checkTarId&tarId=' + tarId);
-        if (res.exists) { warn.innerText = res.message; warn.classList.add('show'); }
-        else warn.classList.remove('show');
-    } catch(e) { warn.classList.remove('show'); }
+        const res = await apiCall('checkTarId&tarId=' + encodeURIComponent(tarId));
+        if (reqSeq !== g.seq) return !g.invalid;
+        g.checkedVal = tarId;
+        if (res && res.exists) {
+            g.invalid = true;
+            g.message = res.message || '⚠️ 此編號已有紀錄，請確認後再試。';
+            setFieldWarn('tarId', 'tarId-warn', g.message);
+            return false;
+        } else {
+            g.invalid = false;
+            g.message = '';
+            setFieldWarn('tarId', 'tarId-warn', '');
+            return true;
+        }
+    } catch(e) {
+        if (reqSeq === g.seq) g.checkedVal = '';
+        return !g.invalid;
+    } finally {
+        if (reqSeq === g.seq) {
+            g.checking = false;
+            syncSubmitButtons();
+        }
+    }
 }
 
 // ── 表單提交 ──
@@ -1155,6 +1348,42 @@ async function handleForm(e, type) {
     const fileKey = type === 'ref' ? 'ref' : 'cons';
     const invIdVal = document.getElementById(type === 'ref' ? 'inv-select' : 'cInvId').value;
     if (!invIdVal) { showToast('請先選擇推薦人'); return; }
+
+    if (type === 'ref') {
+        if (!onRefFieldChange()) {
+            showToast('請先修正標示紅框的欄位後再送出');
+            return;
+        }
+        const tarNameVal = document.getElementById('tarName').value.trim();
+        if (!tarNameVal) { showToast('請填寫新人姓名'); document.getElementById('tarName').focus(); return; }
+
+        // 若尚未完成最新編號查重，送出前強制同步查完才放行
+        btn.disabled = true;
+        btn.innerText = '檢查編號中...';
+        const isTarIdOk = await checkTarId(fieldGuard.tarId.checkedVal !== document.getElementById('tarId').value.trim());
+        btn.innerText = originalText;
+        syncSubmitButtons();
+        if (!isTarIdOk || fieldGuard.tarId.invalid) {
+            showToast(fieldGuard.tarId.message || '新人編號重複或有誤，無法送出');
+            document.getElementById('tarId').focus();
+            return;
+        }
+    } else {
+        if (!onConsFieldChange()) {
+            showToast('請填寫大於 0 的補填消費金額');
+            document.getElementById('cAmt').focus();
+            return;
+        }
+        const cAmtVal = Number(document.getElementById('cAmt').value);
+        if (!cAmtVal || cAmtVal <= 0) {
+            setFieldWarn('cAmt', 'cAmt-warn', '⚠️ 補填消費金額請填寫大於 0 的數字喔！');
+            fieldGuard.consInvalid = true;
+            syncSubmitButtons();
+            showToast('請填寫大於 0 的補填消費金額');
+            return;
+        }
+    }
+
     if (selectedFiles[fileKey].length === 0) { showToast('請至少上傳一張憑證圖片'); return; }
     btn.disabled = true; btn.innerText = '上傳中...';
     const imageDataArray = await Promise.all(selectedFiles[fileKey].map(function(f) { return compressImage(f); }));
@@ -1351,6 +1580,14 @@ async function addGift() {
     const total = document.getElementById('new-gift-total').value;
     const note = document.getElementById('new-gift-note').value.trim();
     if (!name) { showToast('請填寫禮物名稱'); return; }
+    if (total !== '' && (isNaN(Number(total)) || Number(total) < 0)) {
+        showToast('⚠️ 禮物數量不能為負數喔');
+        return;
+    }
+    if (giftDataCache && giftDataCache.gifts && giftDataCache.gifts.some(function(g) { return g.name === name; })) {
+        showToast('⚠️ 此教室已有相同名稱的禮物囉');
+        return;
+    }
     try {
         const res = await apiCall('addGift', { uid: state.uid, name: name, total: total, note: note, classroom: giftDataCache.myClassroom || '' });
         showToast(res.message);
@@ -1541,12 +1778,129 @@ function closeRegisterPage() {
     }
 }
 
+// ── 本人報名與代報名：即時查重＋鎖定送出鈕 ──
+async function runRegAmIdCheck(kind, force) {
+    const isSelf = kind === 'self';
+    const inputId = isSelf ? 'self-amId' : 'proxy-amId';
+    const warnId = isSelf ? 'self-amId-warn' : 'proxy-amId-warn';
+    const g = isSelf ? fieldGuard.selfId : fieldGuard.proxyId;
+
+    if (g.timer) { clearTimeout(g.timer); g.timer = null; }
+    const amId = document.getElementById(inputId).value.trim();
+
+    if (!amId) {
+        g.invalid = false; g.checking = false; g.checkedVal = ''; g.message = '';
+        setFieldWarn(inputId, warnId, '');
+        syncRegButtons();
+        return false;
+    }
+    if (!/^\d+$/.test(amId)) {
+        g.invalid = true; g.checking = false; g.checkedVal = '';
+        g.message = '⚠️ 安麗編號請輸入純數字喔！';
+        setFieldWarn(inputId, warnId, g.message);
+        syncRegButtons();
+        return false;
+    }
+    if (!force && g.checkedVal === amId) {
+        return !g.invalid;
+    }
+
+    const reqSeq = ++g.seq;
+    g.checking = true;
+    syncRegButtons();
+    try {
+        const res = await apiCall('checkRegisterId&amId=' + encodeURIComponent(amId));
+        if (reqSeq !== g.seq) return !g.invalid;
+        g.checkedVal = amId;
+        if (res && res.exists) {
+            g.invalid = true;
+            g.message = res.message || '⚠️ 此編號已在名冊中，無法重複報名。';
+            setFieldWarn(inputId, warnId, g.message);
+            return false;
+        } else {
+            g.invalid = false;
+            g.message = '';
+            setFieldWarn(inputId, warnId, '');
+            return true;
+        }
+    } catch(e) {
+        if (reqSeq === g.seq) g.checkedVal = '';
+        return !g.invalid;
+    } finally {
+        if (reqSeq === g.seq) {
+            g.checking = false;
+            syncRegButtons();
+        }
+    }
+}
+
+function onSelfAmIdInput() {
+    const g = fieldGuard.selfId;
+    if (g.timer) clearTimeout(g.timer);
+    g.seq++;
+    g.checking = false;
+    g.checkedVal = '';
+    const val = document.getElementById('self-amId').value.trim();
+    if (val && !/^\d+$/.test(val)) {
+        g.invalid = true;
+        g.message = '⚠️ 安麗編號請輸入純數字喔！';
+        setFieldWarn('self-amId', 'self-amId-warn', g.message);
+        syncRegButtons();
+        return;
+    }
+    g.invalid = false;
+    g.message = '';
+    setFieldWarn('self-amId', 'self-amId-warn', '');
+    syncRegButtons();
+    if (val) g.timer = setTimeout(function() { runRegAmIdCheck('self', false); }, 420);
+}
+
+function checkSelfAmId(force) {
+    return runRegAmIdCheck('self', Boolean(force));
+}
+
+function onProxyAmIdInput() {
+    const g = fieldGuard.proxyId;
+    if (g.timer) clearTimeout(g.timer);
+    g.seq++;
+    g.checking = false;
+    g.checkedVal = '';
+    const val = document.getElementById('proxy-amId').value.trim();
+    if (val && !/^\d+$/.test(val)) {
+        g.invalid = true;
+        g.message = '⚠️ 安麗編號請輸入純數字喔！';
+        setFieldWarn('proxy-amId', 'proxy-amId-warn', g.message);
+        syncRegButtons();
+        return;
+    }
+    g.invalid = false;
+    g.message = '';
+    setFieldWarn('proxy-amId', 'proxy-amId-warn', '');
+    syncRegButtons();
+    if (val) g.timer = setTimeout(function() { runRegAmIdCheck('proxy', false); }, 420);
+}
+
+function checkProxyAmId(force) {
+    return runRegAmIdCheck('proxy', Boolean(force));
+}
+
 async function submitSelfRegister() {
     const amId = document.getElementById('self-amId').value.trim();
     const name = document.getElementById('self-name').value.trim();
     const group = document.getElementById('self-group').value;
     if (!amId || !name || !group) { showToast('請填寫完整報名資料'); return; }
+
     const btn = document.getElementById('btn-self-reg');
+    if (btn) { btn.disabled = true; btn.innerText = '檢查編號中...'; }
+    const isOk = await checkSelfAmId(fieldGuard.selfId.checkedVal !== amId);
+    if (!isOk || fieldGuard.selfId.invalid) {
+        if (btn) btn.innerText = '送出我的報名 ✨';
+        syncRegButtons();
+        showToast(fieldGuard.selfId.message || '此安麗編號無法報名，請確認');
+        document.getElementById('self-amId').focus();
+        return;
+    }
+
     if (btn) { btn.disabled = true; btn.innerText = '送出中...'; }
     try {
         const res = await apiCall('submitRegister', { uid: state.uid, amId: amId, name: name, group: group });
@@ -1555,24 +1909,15 @@ async function submitSelfRegister() {
             state.selfJustRegistered = true;
             document.getElementById('self-reg-form').style.display = 'none';
             document.getElementById('self-reg-success').style.display = 'block';
+        } else {
+            fieldGuard.selfId.checkedVal = '';
         }
     } catch(e) {
         showToast('送出失敗，請稍後再試');
     } finally {
-        if (btn) { btn.disabled = false; btn.innerText = '送出我的報名 ✨'; }
+        if (btn) btn.innerText = '送出我的報名 ✨';
+        syncRegButtons();
     }
-}
-
-// 代報名：檢查編號是否重複
-async function checkProxyAmId() {
-    const amId = document.getElementById('proxy-amId').value.trim();
-    const warn = document.getElementById('proxy-amId-warn');
-    if (!amId) { warn.classList.remove('show'); return; }
-    try {
-        const res = await apiCall('checkRegisterId&amId=' + amId);
-        if (res.exists) { warn.innerText = res.message; warn.classList.add('show'); }
-        else warn.classList.remove('show');
-    } catch(e) { warn.classList.remove('show'); }
 }
 
 // 代報名：送出後清空表單（保留組長預設雁群，方便連續幫多位夥伴報名），累計顯示已送出名單
@@ -1581,10 +1926,20 @@ async function submitProxyRegister() {
     const amId = document.getElementById('proxy-amId').value.trim();
     const name = document.getElementById('proxy-name').value.trim();
     const group = document.getElementById('proxy-group').value;
-    const warn = document.getElementById('proxy-amId-warn');
     if (!amId || !name || !group) { showToast('請填寫完整資料'); return; }
-    if (warn.classList.contains('show')) { showToast('此編號已在名冊中，請確認'); return; }
+
     const btn = document.getElementById('btn-proxy-reg');
+    btn.disabled = true;
+    btn.innerText = '檢查編號中...';
+    const isOk = await checkProxyAmId(fieldGuard.proxyId.checkedVal !== amId);
+    if (!isOk || fieldGuard.proxyId.invalid) {
+        btn.innerText = '送出代報名 ➕';
+        syncRegButtons();
+        showToast(fieldGuard.proxyId.message || '此編號已在名冊中，無法送出');
+        document.getElementById('proxy-amId').focus();
+        return;
+    }
+
     btn.disabled = true; btn.innerText = '送出中...';
     try {
         const res = await apiCall('submitRegister', { uid: '', amId: amId, name: name, group: group });
@@ -1601,13 +1956,20 @@ async function submitProxyRegister() {
             // 清空編號與姓名，保留剛才選的雁群方便連續代報名 ABCDEFG
             document.getElementById('proxy-amId').value = '';
             document.getElementById('proxy-name').value = '';
-            warn.classList.remove('show');
+            fieldGuard.proxyId.invalid = false;
+            fieldGuard.proxyId.checkedVal = '';
+            fieldGuard.proxyId.message = '';
+            setFieldWarn('proxy-amId', 'proxy-amId-warn', '');
             showToast('✅ ' + name + ' 已送出！可繼續填寫下一位夥伴');
         } else {
+            fieldGuard.proxyId.checkedVal = '';
             showToast(res.message);
         }
     } catch(e) { showToast('送出失敗，請稍後再試'); }
-    finally { btn.disabled = false; btn.innerText = '送出代報名 ➕'; }
+    finally {
+        btn.innerText = '送出代報名 ➕';
+        syncRegButtons();
+    }
 }
 
 // ── 初始化 ──
