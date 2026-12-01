@@ -8,12 +8,12 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="135 雁群">
+    <meta name="apple-mobile-web-app-title" content="CYP135 推薦競賽">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-    <title>CYP135 推薦小幫手</title>
+    <title>CYP135 推薦競賽</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
         :root{
@@ -314,9 +314,9 @@
     <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
-            <img src="./icons/icon-192.png" alt="135 雁群" style="width:54px;height:54px;border-radius:14px;box-shadow:0 4px 12px rgba(47,59,52,0.15);flex-shrink:0;">
+            <img src="./icons/icon-192.png" alt="CYP135 推薦競賽" style="width:54px;height:54px;border-radius:14px;box-shadow:0 4px 12px rgba(47,59,52,0.15);flex-shrink:0;">
             <div>
-                <div style="font-size:16px;font-weight:800;color:var(--main-dark);">將「135 雁群」放到手機桌面</div>
+                <div style="font-size:16px;font-weight:800;color:var(--main-dark);">將「CYP135 推薦競賽」放到手機桌面</div>
                 <div style="font-size:12px;color:var(--sub-gray);margin-top:2px;">全螢幕獨立視窗・每天一秒直入免重登</div>
             </div>
         </div>
@@ -337,8 +337,8 @@
     <!-- 外部瀏覽器 / 桌面 PWA 首次 LINE 登入引導頁 -->
     <div id="pwa-login-page" class="page" style="display:none">
         <div class="group-frame" style="text-align:center;padding:28px 22px;margin-top:18px;">
-            <img src="./icons/icon-192.png" alt="135 雁群" style="width:72px;height:72px;border-radius:18px;box-shadow:0 8px 22px rgba(65,107,88,0.22);margin-bottom:14px;">
-            <h2 style="margin:0 0 8px;font-size:20px;">CYP135 推薦小幫手</h2>
+            <img src="./icons/icon-192.png" alt="CYP135 推薦競賽" style="width:72px;height:72px;border-radius:18px;box-shadow:0 8px 22px rgba(65,107,88,0.22);margin-bottom:14px;">
+            <h2 style="margin:0 0 8px;font-size:20px;">CYP135 推薦競賽</h2>
             <p id="pwa-login-desc" style="margin:0 0 20px;font-size:13px;color:var(--sub-gray);line-height:1.65;">首次在瀏覽器或桌面 App 開啟時，請先連結一次您的 LINE 帳號；完成後系統會自動記住您的身分，之後點開即可一秒直入 🌿</p>
             <button class="btn" type="button" onclick="startExternalLineLogin()" style="margin-top:0;">💚 使用 LINE 帳號驗證登入</button>
             <button class="btn btn-outline" type="button" id="btn-pwa-login-install" onclick="openPwaGuide()" style="margin-top:10px;">📲 先加到手機桌面（變成 App）</button>
@@ -456,14 +456,14 @@
 
     <!-- PWA 桌面捷徑引導與版本標示 -->
     <div id="pwa-footer-bar" style="text-align:center;padding-top:18px;">
-        <button type="button" id="btn-install-pwa" onclick="openPwaGuide()" style="background:var(--soft-bg);color:var(--header-text);border:1px solid var(--border);border-radius:999px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;">📲 將「135 雁群」加到手機桌面</button>
+        <button type="button" id="btn-install-pwa" onclick="openPwaGuide()" style="background:var(--soft-bg);color:var(--header-text);border:1px solid var(--border);border-radius:999px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;">📲 將「CYP135 推薦競賽」加到手機桌面</button>
         <button type="button" id="btn-pwa-logout" onclick="switchPwaAccount()" style="display:none;background:none;border:none;color:var(--sub-gray);font-size:11px;text-decoration:underline;cursor:pointer;margin-left:8px;">切換 LINE 帳號</button>
     </div>
     <div id="app-version" style="text-align:center;color:var(--sub-gray);opacity:0.7;font-size:11px;padding:12px 0 8px;"></div>
 </div>
 
 <script>
-const APP_VERSION = '2.09';
+const APP_VERSION = '2.10';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyxa8Zbw9EkZRfp-XWcdWRp_xMoBUeSVSIvHBKdW6WMSjd2C40faKjv_iiB58OBumtB/exec';
 // registered：是否已完成身分認領。false 時一律只能停在認領頁
 let state = {
@@ -2095,7 +2095,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
 window.addEventListener('appinstalled', function() {
     deferredInstallPrompt = null;
     syncPwaFooterUI();
-    showToast('🎉 已成功將「135 雁群」加到手機桌面！');
+    showToast('🎉 已成功將「CYP135 推薦競賽」加到手機桌面！');
 });
 
 function syncPwaFooterUI() {
@@ -2126,14 +2126,14 @@ async function openPwaGuide() {
         stepsEl.innerHTML =
             '<b>目前在 LINE 聊天室視窗中，只需 2 步即可放到桌面：</b><br>' +
             '1️⃣ 點選畫面角落的選單（<b>⋮</b> 或分享圖示），選擇 <b>「以預設瀏覽器開啟」</b>（iPhone 為 Safari、Android 為 Chrome）。<br>' +
-            '2️⃣ 在瀏覽器中點選 <b>「分享 ➔ 加入主畫面」</b>（或「安裝應用程式」），桌面就會出現專屬的 <b>135 雁群</b> 圖示囉！';
+            '2️⃣ 在瀏覽器中點選 <b>「分享 ➔ 加入主畫面」</b>（或「安裝應用程式」），桌面就會出現專屬的 <b>CYP135 推薦競賽</b> 圖示囉！';
         copyBtn.style.display = 'block';
     } else if (isIOS) {
         stepsEl.innerHTML =
             '<b>📱 iPhone / iPad 安裝步驟：</b><br>' +
             '1️⃣ 點選 Safari 下方工具列的 <b>「分享圖示 📤」</b>。<br>' +
             '2️⃣ 往下滑動選單，點選 <b>「加入主畫面 ➕」</b>。<br>' +
-            '3️⃣ 點選右上角 <b>「新增」</b>，桌面就會出現 <b>135 雁群</b> 全螢幕 App 囉！';
+            '3️⃣ 點選右上角 <b>「新增」</b>，桌面就會出現 <b>CYP135 推薦競賽</b> 全螢幕 App 囉！';
         copyBtn.style.display = 'none';
     } else {
         stepsEl.innerHTML =

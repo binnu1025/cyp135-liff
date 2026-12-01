@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cyp135-shell-v2.09';
+const CACHE_NAME = 'cyp135-shell-v2.10';
 const SHELL_ASSETS = [
   './',
   './index.html',
