@@ -9,10 +9,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="CYP135 推薦競賽">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <link rel="manifest" href="./manifest.json?v=2.11">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2.11">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2.11">
     <title>CYP135 推薦競賽</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
@@ -314,7 +313,7 @@
     <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
-            <img src="./icons/icon-192.png" alt="CYP135 推薦競賽" style="width:54px;height:54px;border-radius:14px;box-shadow:0 4px 12px rgba(47,59,52,0.15);flex-shrink:0;">
+            <img src="./icons/icon-192.png?v=2.11" alt="CYP135 推薦競賽" style="width:54px;height:54px;border-radius:14px;box-shadow:0 4px 12px rgba(47,59,52,0.15);flex-shrink:0;">
             <div>
                 <div style="font-size:16px;font-weight:800;color:var(--main-dark);">將「CYP135 推薦競賽」放到手機桌面</div>
                 <div style="font-size:12px;color:var(--sub-gray);margin-top:2px;">全螢幕獨立視窗・每天一秒直入免重登</div>
@@ -337,7 +336,7 @@
     <!-- 外部瀏覽器 / 桌面 PWA 首次 LINE 登入引導頁 -->
     <div id="pwa-login-page" class="page" style="display:none">
         <div class="group-frame" style="text-align:center;padding:28px 22px;margin-top:18px;">
-            <img src="./icons/icon-192.png" alt="CYP135 推薦競賽" style="width:72px;height:72px;border-radius:18px;box-shadow:0 8px 22px rgba(65,107,88,0.22);margin-bottom:14px;">
+            <img src="./icons/icon-192.png?v=2.11" alt="CYP135 推薦競賽" style="width:72px;height:72px;border-radius:18px;box-shadow:0 8px 22px rgba(65,107,88,0.22);margin-bottom:14px;">
             <h2 style="margin:0 0 8px;font-size:20px;">CYP135 推薦競賽</h2>
             <p id="pwa-login-desc" style="margin:0 0 20px;font-size:13px;color:var(--sub-gray);line-height:1.65;">首次在瀏覽器或桌面 App 開啟時，請先連結一次您的 LINE 帳號；完成後系統會自動記住您的身分，之後點開即可一秒直入 🌿</p>
             <button class="btn" type="button" onclick="startExternalLineLogin()" style="margin-top:0;">💚 使用 LINE 帳號驗證登入</button>
@@ -463,7 +462,7 @@
 </div>
 
 <script>
-const APP_VERSION = '2.10';
+const APP_VERSION = '2.11';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyxa8Zbw9EkZRfp-XWcdWRp_xMoBUeSVSIvHBKdW6WMSjd2C40faKjv_iiB58OBumtB/exec';
 // registered：是否已完成身分認領。false 時一律只能停在認領頁
 let state = {

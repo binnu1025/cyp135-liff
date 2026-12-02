@@ -1,12 +1,11 @@
-const CACHE_NAME = 'cyp135-shell-v2.10';
+const CACHE_NAME = 'cyp135-shell-v2.11';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/icon.svg'
+  './icons/icon-192.png?v=2.11',
+  './icons/icon-512.png?v=2.11',
+  './icons/apple-touch-icon.png?v=2.11'
 ];
 
 self.addEventListener('install', event => {
